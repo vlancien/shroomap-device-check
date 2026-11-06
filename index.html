@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device check</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:16px}pre{white-space:pre-wrap;word-break:break-word}</style>
+</head>
+<body>
+<h1>Device check</h1>
+<p>Nothing leaves this page. Your position is read once and never shown.</p>
+<pre id="out">running...</pre>
+<script>
+(function () {
+  var lines = [];
+  var out = document.getElementById("out");
+  function show() { out.textContent = lines.join("\n"); }
+  function yn(v) { return v ? "yes" : "no"; }
+
+  lines.push("secure context: " + yn(window.isSecureContext));
+
+  var share = false;
+  try {
+    share = !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.json")] }));
+  } catch (e) { share = false; }
+  lines.push("web share with files: " + yn(share));
+
+  var ls = false;
+  try {
+    localStorage.setItem("shroomap-device-check", "1");
+    ls = localStorage.getItem("shroomap-device-check") === "1";
+    localStorage.removeItem("shroomap-device-check");
+  } catch (e) { ls = false; }
+  lines.push("localStorage: " + yn(ls));
+
+  lines.push("user agent: " + navigator.userAgent);
+
+  lines.splice(1, 0, "geolocation: waiting for prompt...");
+  function geo(state, extra) {
+    lines[1] = "geolocation: " + state + (extra ? " (" + extra + ")" : "");
+    show();
+  }
+  if (!window.isSecureContext) {
+    geo("unavailable", "insecure context");
+  } else if (!navigator.geolocation) {
+    geo("unavailable");
+  } else {
+    try {
+      navigator.geolocation.getCurrentPosition(
+        function () { geo("granted", "position read"); },
+        function (err) { geo(err && err.code === 1 ? "denied" : "unavailable"); },
+        { timeout: 15000 }
+      );
+    } catch (e) {
+      geo("unavailable", "threw");
+    }
+  }
+  show();
+})();
+</script>
+</body>
+</html>
