@@ -33,6 +33,10 @@
   } catch (e) { ls = false; }
   lines.push("localStorage: " + yn(ls));
 
+  lines.push("DecompressionStream: " + yn(typeof DecompressionStream === "function"));
+  // the locked validation page decrypts itself with AES-GCM and PBKDF2 in the browser
+  lines.push("web crypto: " + yn(!!(window.crypto && window.crypto.subtle && window.crypto.subtle.decrypt)));
+
   lines.push("user agent: " + navigator.userAgent);
 
   lines.splice(1, 0, "geolocation: waiting for prompt...");
